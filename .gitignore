@@ -1,0 +1,11 @@
+# Secrets
+.env
+
+# MacOS
+.DS_Store
+
+# Local n8n data (contains credentials if bind-mounted)
+n8n_data/
+
+# Logs
+*.log
