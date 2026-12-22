@@ -39,6 +39,6 @@ jobs:
       - name: Run the eval script end to end (numbers are the mock's, not Gemini's)
         run: python3 scripts/eval.py --delay 0 --model mock > /dev/null
 
-      - name: n8n logs
+      - name: Logs
         if: failure()
-        run: $COMPOSE logs n8n --tail 200
+        run: $COMPOSE logs n8n mock-gemini --tail 200
