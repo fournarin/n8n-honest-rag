@@ -21,12 +21,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check the workflow files parse
-        run: for f in workflows/*.json; do python3 -m json.tool "$f" >/dev/null && echo "ok $f"; done
+        run: |
+          for f in workflows/*.json; do python3 -m json.tool "$f" >/dev/null && echo "ok $f"; done
 
       # The mock's word-count embeddings score lower than Gemini's, so the
       # relevance floor is lowered for this run only.
       - name: Lower the floor for the mock embeddings
-        run: sed -i 's/"value": 0.65,/"value": 0.45,/' workflows/honest-rag.json
+        run: |
+          sed -i 's/"value": 0.65,/"value": 0.45,/' workflows/honest-rag.json
 
       - name: Start n8n, add the credential, import, publish, load the documents
         run: bash scripts/setup.sh
