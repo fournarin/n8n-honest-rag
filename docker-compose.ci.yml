@@ -1,0 +1,21 @@
+# Runs the workflows against tests/mock_gemini.py instead of Google, so CI needs no key.
+#   docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --wait
+services:
+  n8n:
+    environment:
+      - N8N_SSRF_ALLOWED_HOSTNAMES=mock-gemini
+    depends_on:
+      mock-gemini:
+        condition: service_healthy
+  mock-gemini:
+    image: python:3.12-alpine
+    command: ["python", "/app/mock_gemini.py", "8089"]
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./tests/mock_gemini.py:/app/mock_gemini.py:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8089/ >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
