@@ -1,0 +1,600 @@
+{
+  "id": "honestRagAsk0001",
+  "name": "Honest RAG: HR policy Q&A that can say \"I don't know\"",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Load the HR documents\nRun this once after n8n starts (the store lives in memory), or `POST /webhook/honest-rag/ingest`. It reads every PDF in `/data/docs`, splits each page into passages and stores their embeddings under the key `hr_policies`.",
+        "width": 1060,
+        "height": 560
+      },
+      "id": "85abfac8-5d51-5ecd-9d78-e175ca1e88ce",
+      "name": "Note: load",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "83610f59-61a8-5f4f-9889-165b90522867",
+      "name": "Load the documents",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "honest-rag/ingest",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d8fdf250-e729-5209-b936-f94fe1e8c8c6",
+      "name": "POST /ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -80
+      ],
+      "webhookId": "c02224d0-6d53-5f67-8c1a-1ef592f092b1"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/docs/*.pdf",
+        "options": {}
+      },
+      "id": "15922539-aee2-5b87-a840-9b161115fb26",
+      "name": "Read the PDFs",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        -170
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "hr_policies"
+        },
+        "clearStore": true
+      },
+      "id": "9a7c7a1a-5b57-509c-9bf3-3a8bc2e9c848",
+      "name": "Store the passages",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        -170
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "4273e8c2-197d-5a89-ba19-1b4c407715ff",
+      "name": "Embeddings (load)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        380,
+        20
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-api",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "textSplittingMode": "custom",
+        "options": {
+          "splitPages": true,
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_name",
+                "value": "={{ $json.fileName }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "07a5e585-517f-51d7-8832-28c328f8a2b7",
+      "name": "One document per page",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 900,
+        "chunkOverlap": 120,
+        "options": {}
+      },
+      "id": "a016f3f1-f9d8-563c-8e9b-9eb146c14250",
+      "name": "Split into passages",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const files = new Set($input.all().map((i) => i.json.metadata?.file_name).filter(Boolean));\nreturn [{ json: { loaded: true, files: files.size, passages: $input.all().length } }];\n"
+      },
+      "id": "49605142-bae7-50ae-9506-014cd60de0e9",
+      "name": "Count what was stored",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        -170
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "a5ab8d17-8e99-5325-a0ce-f61231fc0d72",
+      "name": "Reply: loaded",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        -170
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Ask a question\n`POST /webhook/honest-rag/ask` with `{\"question\": \"...\"}`.\n\n**Gate 1** (before the model): if no passage is close enough to the question (`min_score` in Settings), it answers \"I don't know\" without calling the model.\n**Gate 2** (after the model): every claim must come with a quote, each quote must be in the passage it cites, and every number in the answer must appear in a cited passage. Otherwise the answer is withheld.\n\nThe reply always says whether it abstained, why, and where each quoted line came from.",
+        "width": 1660,
+        "height": 640
+      },
+      "id": "5b7d04d1-8f07-5caf-bc7e-5580ab40feec",
+      "name": "Note: ask",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "honest-rag/ask",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "64ba0740-5545-5ed9-bb45-f4a2937ffbb7",
+      "name": "POST /ask",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "c2d6a0a9-c073-534d-a05a-dea03086c60c"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2900dd33-219d-5521-b9b4-15a5fbd4dd1d",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "85388eb2-0ebd-5976-a880-5801f0323a94",
+              "name": "min_score",
+              "value": 0.65,
+              "type": "number"
+            },
+            {
+              "id": "57a51604-5ed5-5955-ab5c-16329f2f1f34",
+              "name": "top_k",
+              "value": 6,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d7bab1ec-077c-59a4-a1a0-fd3fed5c233c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "hr_policies"
+        },
+        "prompt": "={{ $json.question || ' ' }}",
+        "topK": "={{ $json.top_k }}",
+        "includeDocumentMetadata": true
+      },
+      "id": "e68a3964-38a7-53fe-8c87-b9f5d244c7f8",
+      "name": "Find passages",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        400,
+        420
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "9155fdc8-2da2-5a1a-b233-30fe0cf5d877",
+      "name": "Embeddings (ask)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        640
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-api",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gate 1 runs before the model is called. It keeps the passages the search\n// found, and stops here when even the closest one is too far from the question:\n// a model handed unrelated text tends to answer anyway, from what it already knows.\nconst settings = $('Settings').first().json;\nconst question = String(settings.question || '').trim();\nconst minScore = Number(settings.min_score);\n\nconst passages = $input.all()\n  .map((item) => item.json)\n  .filter((row) => row.document && row.document.pageContent)\n  .map((row, i) => ({\n    id: `S${i + 1}`,\n    file: row.document.metadata?.file_name || row.document.metadata?.source || 'unknown',\n    page: row.document.metadata?.loc?.pageNumber ?? null,\n    text: row.document.pageContent.trim(),\n    score: Math.round((row.score ?? 0) * 1000) / 1000,\n  }));\n\nconst best = passages.reduce((max, p) => Math.max(max, p.score), 0);\nconst nearMisses = passages.slice(0, 3).map(({ file, page, score }) => ({ file, page, score }));\n\nconst abstain = (reason, extra = {}) => [{ json: {\n  answer: \"I don't know. The HR documents I have don't answer this, so please check with HR.\",\n  abstained: true,\n  reason,\n  citations: [],\n  best_score: best,\n  ...extra,\n} }];\n\nif (!question) return abstain('no_question');\nif (passages.length === 0) return abstain('store_empty');\nif (best < minScore) return abstain('no_relevant_passage', { min_score: minScore, near_misses: nearMisses });\n\nconst sources = passages\n  .map((p) => `[${p.id}] ${p.file}${p.page ? `, page ${p.page}` : ''}\\n${p.text}`)\n  .join('\\n\\n');\n\nreturn [{ json: { abstained: false, question, best_score: best, min_score: minScore, passages, sources } }];\n"
+      },
+      "id": "830107f4-b8fb-55f7-8899-d49734bc18cc",
+      "name": "Gate 1: is anything relevant?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4148b1cc-c9b4-5399-a491-f85f093e155e",
+              "leftValue": "={{ $json.abstained }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1ed3823a-d5ec-5123-b7b5-25268957d0a6",
+      "name": "Relevant?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sources:\n\n{{ $json.sources }}\n\nQuestion: {{ $json.question }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You answer employees' questions about the company's HR policies. Use only the numbered sources in the message. They are passages from the HR documents.\n\nReply with one JSON object and nothing else:\n{\"answer\": \"<one or two plain sentences>\", \"citations\": [{\"source\": \"S2\", \"quote\": \"<words copied exactly from that source>\"}]}\n\nRules:\n- Every fact in the answer needs a citation, and each quote must be copied word for word from the source it names.\n- If the sources do not say, reply {\"answer\": null, \"citations\": []}. Do not fill the gap from general knowledge, from labour law, or from what companies usually do.\n- If two sources disagree, follow the newer one, or the one that says it replaces the other, and name it in the answer.\n- A source that says something is not provided does answer the question: say so."
+            }
+          ]
+        }
+      },
+      "id": "5cd4094e-33c7-5043-99fb-859914d03a81",
+      "name": "Answer from the sources",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1040,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0,
+          "maxOutputTokens": 512
+        }
+      },
+      "id": "fbd9f18e-d6e3-5b24-8c7f-a8c4917d6186",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        560
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-api",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gate 2 runs after the model. The model must quote the source for every claim,\n// and this node checks the quotes against the passages it was given. An answer\n// whose quote is not in the cited passage, or that states a number none of its\n// cited passages contain, is withheld. The check is plain string matching, so it\n// cannot be talked round.\nconst gate1 = $('Gate 1: is anything relevant?').first().json;\nconst raw = String($input.first().json.text ?? '');\n\nconst norm = (s) => String(s)\n  .toLowerCase()\n  .replace(/[\\u2018\\u2019]/g, \"'\")\n  .replace(/[\\u201c\\u201d]/g, '\"')\n  .replace(/[\\u2013\\u2014]/g, '-')\n  .replace(/\\u00ad/g, '')\n  .replace(/\\s+/g, ' ')\n  .trim();\nconst numbers = (s) => (String(s).match(/\\d[\\d,]*(?:\\.\\d+)?/g) || []).map((n) => n.replace(/,/g, ''));\n\nconst abstain = (reason, extra = {}) => [{ json: {\n  answer: \"I don't know. The HR documents I have don't answer this, so please check with HR.\",\n  abstained: true,\n  reason,\n  citations: [],\n  best_score: gate1.best_score,\n  ...extra,\n} }];\n\nlet reply;\ntry {\n  const cleaned = raw.replace(/^\\s*```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, '');\n  reply = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));\n} catch (e) {\n  return abstain('unreadable_reply', { model_reply: raw.slice(0, 500) });\n}\n\nif (!reply || !reply.answer) return abstain('sources_do_not_say');\n\nconst byId = Object.fromEntries(gate1.passages.map((p) => [p.id, p]));\nconst citations = Array.isArray(reply.citations) ? reply.citations : [];\nif (citations.length === 0) return abstain('no_citation', { model_answer: reply.answer });\n\nconst checked = [];\nfor (const c of citations) {\n  const passage = byId[String(c.source || '').trim()];\n  const quote = String(c.quote || '');\n  if (!passage || norm(quote).split(' ').length < 3 || !norm(passage.text).includes(norm(quote))) {\n    return abstain('citation_not_found', { model_answer: reply.answer, bad_citation: c });\n  }\n  checked.push({ file: passage.file, page: passage.page, quote: quote.trim(), passage });\n}\n\nconst allowed = new Set([...numbers(gate1.question), ...checked.flatMap((c) => numbers(c.passage.text))]);\nconst unsupported = numbers(reply.answer).filter((n) => !allowed.has(n));\nif (unsupported.length > 0) {\n  return abstain('number_not_in_sources', { model_answer: reply.answer, numbers: unsupported });\n}\n\nreturn [{ json: {\n  answer: String(reply.answer).trim(),\n  abstained: false,\n  reason: null,\n  citations: checked.map(({ file, page, quote }) => ({ file, page, quote })),\n  best_score: gate1.best_score,\n} }];\n"
+      },
+      "id": "56f6a641-024f-596e-8d47-55892acee82f",
+      "name": "Gate 2: check every citation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "049f8a54-a361-5c43-9e6e-ee5ec48a759f",
+      "name": "Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1520,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Load the documents": {
+      "main": [
+        [
+          {
+            "node": "Read the PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /ingest": {
+      "main": [
+        [
+          {
+            "node": "Read the PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the PDFs": {
+      "main": [
+        [
+          {
+            "node": "Store the passages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store the passages": {
+      "main": [
+        [
+          {
+            "node": "Count what was stored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count what was stored": {
+      "main": [
+        [
+          {
+            "node": "Reply: loaded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (load)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store the passages",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One document per page": {
+      "ai_document": [
+        [
+          {
+            "node": "Store the passages",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into passages": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "One document per page",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /ask": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Find passages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find passages": {
+      "main": [
+        [
+          {
+            "node": "Gate 1: is anything relevant?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (ask)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Find passages",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate 1: is anything relevant?": {
+      "main": [
+        [
+          {
+            "node": "Relevant?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relevant?": {
+      "main": [
+        [
+          {
+            "node": "Answer from the sources",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer from the sources",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer from the sources": {
+      "main": [
+        [
+          {
+            "node": "Gate 2: check every citation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate 2: check every citation": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

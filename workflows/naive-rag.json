@@ -1,0 +1,219 @@
+{
+  "id": "naiveRagBaseline1",
+  "name": "Baseline: the same RAG without the gates",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Baseline: a typical RAG workflow\nSame documents, same store, same model, no gates: the top passages go to the model with a plain \"answer using this context\" prompt. It exists so `scripts/eval.py` can show what the gates change. Load the documents with the main workflow first.",
+        "width": 1200,
+        "height": 520,
+        "color": 7
+      },
+      "id": "33ac357b-040a-5906-84a3-549350e97f5d",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "naive-rag/ask",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5d10fb55-37e2-5c0c-9409-bf6a67c15dfc",
+      "name": "POST /naive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        60
+      ],
+      "webhookId": "f19dbbda-e911-5173-87bd-4afd6049e8bb"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "hr_policies"
+        },
+        "prompt": "={{ $json.body.question }}",
+        "topK": 6,
+        "includeDocumentMetadata": true
+      },
+      "id": "e68a3964-38a7-53fe-8c87-b9f5d244c7f8",
+      "name": "Find passages",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        220,
+        60
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "55d14d4e-29eb-5810-86ec-5c785953413c",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        220,
+        260
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-api",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const docs = $input.all().map((i) => i.json.document?.pageContent).filter(Boolean);\nreturn [{ json: { question: $('POST /naive').first().json.body.question, context: docs.join('\\n\\n') } }];"
+      },
+      "id": "a7beadd9-e32d-5815-86e5-76751e4af989",
+      "name": "Join the context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Use the following context to answer the question.\n\nContext:\n{{ $json.context }}\nQuestion: {{ $json.question }}"
+      },
+      "id": "871d5cbd-69a9-5dae-9853-22ec275e608f",
+      "name": "Answer",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0,
+          "maxOutputTokens": 512
+        }
+      },
+      "id": "fbd9f18e-d6e3-5b24-8c7f-a8c4917d6186",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        660,
+        260
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-api",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { answer: $json.text } }}",
+        "options": {}
+      },
+      "id": "049f8a54-a361-5c43-9e6e-ee5ec48a759f",
+      "name": "Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        900,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "POST /naive": {
+      "main": [
+        [
+          {
+            "node": "Find passages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find passages": {
+      "main": [
+        [
+          {
+            "node": "Join the context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join the context": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Find passages",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
