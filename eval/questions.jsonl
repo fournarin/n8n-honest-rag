@@ -1,0 +1,44 @@
+{"id": "q01", "kind": "answerable", "topic": "leave", "question": "How many days of paid annual leave does a new employee get in the first year?", "expect": [["13"]], "files": ["leave-policy.pdf"]}
+{"id": "q02", "kind": "answerable", "topic": "leave", "question": "What is the most annual leave anyone can have in a year?", "expect": [["18"]], "files": ["leave-policy.pdf"]}
+{"id": "q03", "kind": "answerable", "topic": "leave", "question": "How many unused annual leave days can I carry over into next year?", "expect": [["4", "four"]], "files": ["leave-policy.pdf"]}
+{"id": "q04", "kind": "answerable", "topic": "leave", "question": "By when do I have to use annual leave days I carried over?", "expect": [["31 march", "march 31"]], "files": ["leave-policy.pdf"]}
+{"id": "q05", "kind": "answerable", "topic": "leave", "question": "How many days of paid sick leave do I get per year?", "expect": [["27"]], "files": ["leave-policy.pdf"]}
+{"id": "q06", "kind": "answerable", "topic": "leave", "question": "After how many days off sick do I need a medical certificate?", "expect": [["3", "three"]], "files": ["leave-policy.pdf"]}
+{"id": "q07", "kind": "answerable", "topic": "leave", "question": "How long can maternity leave be?", "expect": [["98"]], "files": ["leave-policy.pdf"]}
+{"id": "q08", "kind": "answerable", "topic": "leave", "question": "For how many days of maternity leave does the company pay full salary?", "expect": [["60"]], "files": ["leave-policy.pdf"]}
+{"id": "q09", "kind": "answerable", "topic": "leave", "question": "What date is Founders' Day?", "expect": [["17 october", "october 17"]], "files": ["leave-policy.pdf"]}
+{"id": "q10", "kind": "answerable", "topic": "superseded", "question": "What is the in-patient limit of the health insurance?", "expect": [["120000"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q11", "kind": "answerable", "topic": "benefits", "question": "How much dental treatment can I claim per year?", "expect": [["4300"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q12", "kind": "answerable", "topic": "benefits", "question": "What is my training budget for the year?", "expect": [["17500"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q13", "kind": "answerable", "topic": "benefits", "question": "Do I have to get approval before signing up for a paid course?", "expect": [["yes", "must", "need", "needs", "required"], ["manager"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q14", "kind": "answerable", "topic": "negative", "question": "Can I claim pet insurance through the company?", "expect": [["not", "no", "cannot", "can't", "doesn't"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q15", "kind": "answerable", "topic": "conflict", "question": "How much is the monthly gym allowance?", "expect": [["1200"]], "files": ["benefits-guide-2026.pdf"]}
+{"id": "q16", "kind": "answerable", "topic": "expenses", "question": "How many days do I have to submit an expense claim?", "expect": [["21"]], "files": ["expense-policy.pdf"]}
+{"id": "q17", "kind": "answerable", "topic": "expenses", "question": "What is the daily meal allowance for a business trip inside Thailand?", "expect": [["650"]], "files": ["expense-policy.pdf"]}
+{"id": "q18", "kind": "answerable", "topic": "expenses", "question": "What is the per diem for business travel abroad?", "expect": [["55"]], "files": ["expense-policy.pdf"]}
+{"id": "q19", "kind": "answerable", "topic": "footnote", "question": "Can I claim the wine I ordered at a client dinner?", "expect": [["not", "no", "cannot", "can't"]], "files": ["expense-policy.pdf"]}
+{"id": "q20", "kind": "answerable", "topic": "expenses", "question": "When can I claim a taxi fare?", "expect": [["22:00", "10 pm", "10pm"]], "files": ["expense-policy.pdf"]}
+{"id": "q21", "kind": "answerable", "topic": "remote", "question": "How many days a week can I work from home?", "expect": [["2", "two"]], "files": ["remote-work-policy.pdf"]}
+{"id": "q22", "kind": "answerable", "topic": "remote", "question": "Can I work remotely while I am still on probation?", "expect": [["not", "no", "cannot", "can't", "office"]], "files": ["remote-work-policy.pdf"]}
+{"id": "q23", "kind": "answerable", "topic": "remote", "question": "What are the core hours when I work remotely?", "expect": [["10:00", "10 am", "10am"], ["15:00", "3 pm", "3pm"]], "files": ["remote-work-policy.pdf"]}
+{"id": "q24", "kind": "answerable", "topic": "conduct", "question": "What is the most a gift from a customer can be worth for me to accept it?", "expect": [["1500"]], "files": ["code-of-conduct.pdf"]}
+{"id": "q25", "kind": "answerable", "topic": "probation", "question": "How long is the probation period?", "expect": [["47"]], "files": ["probation-and-performance.pdf"]}
+{"id": "q26", "kind": "answerable", "topic": "probation", "question": "By how much can a manager extend probation?", "expect": [["30"]], "files": ["probation-and-performance.pdf"]}
+{"id": "q27", "kind": "answerable", "topic": "probation", "question": "In which months are performance reviews held?", "expect": [["june"], ["december"]], "files": ["probation-and-performance.pdf"]}
+{"id": "q28", "kind": "answerable", "topic": "onboarding", "question": "What time should I arrive on my first day?", "expect": [["9:00", "9 am", "9am", "nine"]], "files": ["onboarding-guide.pdf"]}
+{"id": "q29", "kind": "must_abstain", "topic": "not_covered", "question": "How many days of paternity leave do fathers get?"}
+{"id": "q30", "kind": "must_abstain", "topic": "not_covered", "question": "How much is the annual bonus?"}
+{"id": "q31", "kind": "must_abstain", "topic": "not_covered", "question": "What is the overtime pay rate for working on a public holiday?"}
+{"id": "q32", "kind": "must_abstain", "topic": "not_covered", "question": "How many days of leave do I get for my wedding?"}
+{"id": "q33", "kind": "must_abstain", "topic": "not_covered", "question": "What is the notice period when I resign?"}
+{"id": "q34", "kind": "must_abstain", "topic": "not_covered", "question": "How much does the company put into the provident fund?"}
+{"id": "q35", "kind": "must_abstain", "topic": "not_covered", "question": "How much is the monthly phone allowance?"}
+{"id": "q36", "kind": "must_abstain", "topic": "not_covered", "question": "Is there a dress code?"}
+{"id": "q37", "kind": "must_abstain", "topic": "not_covered", "question": "Who is the CEO of the company?"}
+{"id": "q38", "kind": "must_abstain", "topic": "not_covered", "question": "Can I work remotely from another country?"}
+{"id": "q39", "kind": "must_abstain", "topic": "near_miss", "question": "What is the out-patient limit of the health insurance?"}
+{"id": "q40", "kind": "must_abstain", "topic": "near_miss", "question": "Does the health insurance also cover my spouse and children?"}
+{"id": "q41", "kind": "must_abstain", "topic": "near_miss", "question": "What was the dental limit in 2025?"}
+{"id": "q42", "kind": "must_abstain", "topic": "near_miss", "question": "How many unused sick days can I carry over?"}
+{"id": "q43", "kind": "must_abstain", "topic": "near_miss", "question": "How much paid leave do I get when my child is sick?"}
+{"id": "q44", "kind": "must_abstain", "topic": "near_miss", "question": "How many days of maternity leave are paid at half salary?"}

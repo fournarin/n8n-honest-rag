@@ -8,8 +8,17 @@ services:
       - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-UTC}
       - TZ=${GENERIC_TIMEZONE:-UTC}
       - N8N_DIAGNOSTICS_ENABLED=false
+      # The workflow reads the PDFs from here, and n8n may read files nowhere else.
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data/docs
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./sample-docs:/data/docs:ro
+      - ./workflows:/workflows:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
 volumes:
   n8n_data:
     name: n8n_data

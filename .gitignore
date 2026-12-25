@@ -9,3 +9,5 @@ n8n_data/
 
 # Logs
 *.log
+# Python
+__pycache__/

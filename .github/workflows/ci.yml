@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    # Imports both workflows into a real n8n, loads the sample PDFs and checks
+    # every gate, with tests/mock_gemini.py standing in for Google.
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.ci.yml
+      GEMINI_API_KEY: mock-key
+      GEMINI_HOST: http://mock-gemini:8089
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the workflow files parse
+        run: |
+          for f in workflows/*.json; do python3 -m json.tool "$f" >/dev/null && echo "ok $f"; done
+
+      # The mock's word-count embeddings score lower than Gemini's, so the
+      # relevance floor is lowered for this run only.
+      - name: Lower the floor for the mock embeddings
+        run: |
+          sed -i 's/"value": 0.65,/"value": 0.45,/' workflows/honest-rag.json
+
+      - name: Start n8n, add the credential, import, publish, load the documents
+        run: bash scripts/setup.sh
+
+      - name: Check the gates
+        run: python3 tests/smoke.py
+
+      - name: Run the eval script end to end (numbers are the mock's, not Gemini's)
+        run: python3 scripts/eval.py --delay 0 --model mock > /dev/null
+
+      - name: Logs
+        if: failure()
+        run: $COMPOSE logs n8n mock-gemini --tail 200
